@@ -184,3 +184,14 @@ AI follow-up drafts in Peyton's voice for approval; Google Calendar action; sche
 - **HOA** = honest objective advice: when he says it, give the unvarnished view, including pushback.
 - He often uses voice input; if something reads garbled, ask rather than guess.
 - When you finish an issue, say which card to move to Done.
+
+## Decisions made while building (Dec 8)
+
+- **Cache Components stays on** (Next 16 default, matches the class project). Signed-in layouts/pages that read the session export `instant = false`, and `getOptionalUser()` calls `await connection()` first. Without that, the session lookup can run during a pre-render pass that cuts off database calls and wrongly reads as "signed out".
+- **Redirects can arrive in the page stream** (status 200 + `NEXT_REDIRECT` in the body) rather than as a 307; browsers follow them. `proxy.ts` gives a real 307 for signed-out visits.
+- **Pages are client components that fetch our API** (`lib/client-api.ts`); no page imports services.
+- **Research reports**: real AEO `research.html` files are self-contained, ~50–65 KB, with no scripts. They're served with a CSP `sandbox` header and shown in an iframe with no `allow-scripts`.
+- **Workflow runs claim their (rule, contact) row before acting**, so a double click can't fire twice. Error runs can be retried. Rule-level errors (unknown type) use `contact_id = null`. `days_after_created` allows 1 minute of clock slack (DB vs app clocks).
+- **Better Auth rate limits sign-ups** (3 per 10 s per IP in production mode). Test scripts must pause between runs.
+- **Local dev uses a Neon `dev` branch** (`neon checkout dev`, expires Dec 15). Production schema is pushed separately.
+- **Voice capture**: `providers/anthropic` uses a `strict` tool with `tool_choice: auto`, effort `low`, and server-side refusal fallbacks (`fallbacks: "default"`) on supported models.
