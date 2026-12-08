@@ -8,7 +8,10 @@ export async function isDatabaseReachable(): Promise<boolean> {
     const { db } = NeonDatabaseProvider.getInstance();
     await db.execute(sql`select 1`);
     return true;
-  } catch {
+  } catch (error) {
+    // Goes to the server logs (Vercel -> Logs), never to the visitor.
+    // Note: the message never includes the password from DATABASE_URL.
+    console.error("Database health check failed:", error instanceof Error ? error.message : error);
     return false;
   }
 }
