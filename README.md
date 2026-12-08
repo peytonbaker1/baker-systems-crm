@@ -8,7 +8,8 @@ Capstone project for the MTC AI-Enabled Full-Stack Developer program. Full READM
 
 ```bash
 npm install
-cp .env.example .env   # then fill in the values
+cp .env.example .env.local   # then fill in the values
+npx drizzle-kit push         # create the tables in your Neon database
 npm run dev
 ```
 

@@ -36,7 +36,12 @@ For the demo the workflow system is **groundwork**: real tables, a working runne
 
 Better Auth creates its own tables (`user`, `session`, `account`, `verification`). Ours all carry `user_id` (FK to `user.id`) and every query filters on it.
 
-Use the database approach taught in class (Week 12). If nothing specific was taught, use Drizzle ORM with `@neondatabase/serverless`.
+Database approach (class pattern, decided): Drizzle ORM + `@neondatabase/serverless` (HTTP driver, suits Vercel).
+- `providers/neon/index.ts`: singleton `NeonDatabaseProvider` (`NeonDatabaseProvider.getInstance().db`). The only place a connection is made.
+- `services/<table>.service.ts`: one service per table; holds every query and the `user_id` ownership checks.
+- Routes call services only. Pages never call services or the provider directly.
+- Tables live in `drizzle/schema.ts`; apply with `npx drizzle-kit push` (no migration files).
+- Neon project is linked with the `neon` CLI (`neon.ts`, `.neon/`); `neon init` writes `DATABASE_URL` to `.env.local` (gitignored).
 
 **contacts**
 - `id` uuid PK, `user_id`
@@ -142,6 +147,7 @@ Protect everything except `/`, `/sign-in`, `/sign-up` (middleware or a server-si
 ## API conventions
 
 - Route handlers under `app/api/...`.
+- Handlers call services only (see Data model); no queries in route files.
 - Every handler starts with one shared helper, e.g. `const user = await requireUser()`, which returns 401 if not signed in.
 - Every query includes `user_id = user.id`. If a record exists but belongs to someone else, return **404** (don't reveal it exists).
 - Validate input (zod or similar) and return 400 with a plain message on bad input.
