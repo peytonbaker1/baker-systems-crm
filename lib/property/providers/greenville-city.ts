@@ -10,7 +10,7 @@
 // - Numbers use 0 for "unknown" (an office has 0 bedrooms). We turn 0 into null.
 // - No year built, and no SC "assessed value" (only taxable and fair market value).
 // - Errors come back as HTTP 200 with an `error` object in the body.
-import { PropertyLookupError, type ParcelRecord, type PropertyProvider } from "../types";
+import { PropertyError, type ParcelRecord, type PropertyProvider } from "../types";
 
 const config = {
   id: "greenville_city",
@@ -105,7 +105,7 @@ function toRecord(feature: { properties?: Attributes; geometry?: unknown }): Par
   };
 }
 
-/** Ask the service. Throws PropertyLookupError with a plain message if it fails. */
+/** Ask the service. Throws PropertyError with a plain message if it fails. */
 async function query(where: string, maxResults: number): Promise<ParcelRecord[]> {
   const params = new URLSearchParams({
     where,
@@ -121,18 +121,18 @@ async function query(where: string, maxResults: number): Promise<ParcelRecord[]>
     response = await fetch(`${config.layerUrl}?${params}`, { signal: AbortSignal.timeout(config.timeoutMs) });
   } catch (error) {
     const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-    throw new PropertyLookupError(
+    throw new PropertyError(
       timedOut ? "The Greenville property service didn't answer in time. Try again." : "Couldn't reach the Greenville property service.",
       timedOut ? 504 : 502,
     );
   }
-  if (!response.ok) throw new PropertyLookupError("The Greenville property service returned an error.", 502);
+  if (!response.ok) throw new PropertyError("The Greenville property service returned an error.", 502);
 
   const body = await response.json().catch(() => null);
   // This service reports errors as HTTP 200 + { error: {...} }, so check the body too.
   if (!body || body.error || !Array.isArray(body.features)) {
     console.error("Greenville GIS error:", JSON.stringify(body?.error ?? "no features in response"));
-    throw new PropertyLookupError("The Greenville property service couldn't run that search.", 502);
+    throw new PropertyError("The Greenville property service couldn't run that search.", 502);
   }
   return body.features.map(toRecord).filter((r: ParcelRecord) => r.parcelId !== "");
 }
@@ -153,7 +153,7 @@ export const greenvilleCity: PropertyProvider = {
   async search(address) {
     const { number, street } = parseAddress(address);
     const safeStreet = sqlSafe(street);
-    if (safeStreet.length < 2) throw new PropertyLookupError("Type a street address, e.g. 206 S Main St.", 400);
+    if (safeStreet.length < 2) throw new PropertyError("Type a street address, e.g. 206 S Main St.", 400);
     const streetMatch = `UPPER(LOCATE) LIKE '%${safeStreet}%'`;
     const where = number ? `STRNUM = '${sqlSafe(number)}' AND ${streetMatch}` : streetMatch;
     return query(where, config.maxResults);

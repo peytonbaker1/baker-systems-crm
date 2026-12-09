@@ -14,7 +14,9 @@ export function ParcelMap({ geometry }: { geometry: ParcelGeometry }) {
 
     import("leaflet").then((L) => {
       if (cancelled || !container.current) return;
-      map = L.map(container.current, { scrollWheelZoom: false });
+      // Don't hijack scrolling: no mouse-wheel zoom, and on phones a one-finger drag
+      // scrolls the page instead of panning the map (pinch still zooms).
+      map = L.map(container.current, { scrollWheelZoom: false, dragging: !L.Browser.mobile });
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
         maxZoom: 19,
         attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',

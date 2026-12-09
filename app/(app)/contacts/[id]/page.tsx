@@ -92,7 +92,7 @@ export default function ContactProfilePage() {
 
       <ResearchSection contactId={contact.id} />
 
-      <PropertySection contactId={contact.id} defaultAddress={contact.addressLine ?? ""} />
+      <PropertySection contactId={contact.id} contactHasAddress={Boolean(contact.addressLine)} />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Open tasks</h2>

@@ -1,10 +1,12 @@
-// GET  /api/contacts/:id/properties -> this contact's saved properties
-// POST /api/contacts/:id/properties -> save a parcel picked from a lookup: { provider, parcelId, addressQuery? }
-//      (the server fetches the parcel again from the source; it doesn't trust values from the browser)
+// GET  /api/contacts/:id/properties -> this contact's properties (tabs), each with its
+//      public parcel record (if linked) and your notes
+// POST /api/contacts/:id/properties -> add one: { address, label?, type?, parcel?: { source, pin } | null }
+//      parcel = the match you confirmed; null = "Save anyway" without a parcel.
+//      The server fetches the parcel again from the source; it doesn't trust browser values.
 import { isUuid, notFound, readBody, type IdParams } from "@/lib/api";
-import { PropertyLookupError } from "@/lib/property/types";
+import { propertyErrorResponse } from "@/lib/property/types";
 import { requireUser } from "@/lib/session";
-import { propertyAddSchema } from "@/lib/validation";
+import { propertyCreateSchema } from "@/lib/validation";
 import { propertiesService } from "@/services/properties.service";
 
 export async function GET(_request: Request, { params }: IdParams) {
@@ -24,15 +26,14 @@ export async function POST(request: Request, { params }: IdParams) {
   const { id } = await params;
   if (!isUuid(id)) return notFound("Contact");
 
-  const body = await readBody(request, propertyAddSchema);
+  const body = await readBody(request, propertyCreateSchema);
   if (body instanceof Response) return body;
 
   try {
-    const property = await propertiesService.add(user.id, id, body);
+    const property = await propertiesService.create(user.id, id, body);
     if (!property) return notFound("Contact");
     return Response.json({ property }, { status: 201 });
   } catch (error) {
-    if (error instanceof PropertyLookupError) return Response.json({ error: error.message }, { status: error.status });
-    throw error;
+    return propertyErrorResponse(error);
   }
 }

@@ -38,13 +38,23 @@ export type PropertyProvider = {
   getByParcelId(parcelId: string): Promise<ParcelRecord | null>;
 };
 
-/** A provider couldn't answer. `status` is the HTTP status our API should return. */
-export class PropertyLookupError extends Error {
+/**
+ * A property request that can't be done, with a plain message and the HTTP status
+ * our API should answer with (e.g. 404 parcel gone, 409 already has a current home,
+ * 502 the GIS service failed).
+ */
+export class PropertyError extends Error {
   constructor(
     message: string,
     public status: number,
   ) {
     super(message);
-    this.name = "PropertyLookupError";
+    this.name = "PropertyError";
   }
+}
+
+/** For API routes: turn a PropertyError into a response; anything else is a real bug, so rethrow. */
+export function propertyErrorResponse(error: unknown): Response {
+  if (error instanceof PropertyError) return Response.json({ error: error.message }, { status: error.status });
+  throw error;
 }

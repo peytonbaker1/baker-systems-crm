@@ -1,7 +1,7 @@
 // What the API accepts. Each schema checks incoming JSON before it reaches a service.
 // Messages are written for a person, because they're shown on screen as-is.
 import { z } from "zod";
-import { ACTIVITY_TYPES, CONTACT_KINDS, SOURCES, TASK_STATUSES } from "@/drizzle/schema";
+import { ACTIVITY_TYPES, CONTACT_KINDS, PROPERTY_TYPES, SOURCES, TASK_STATUSES } from "@/drizzle/schema";
 
 // Optional text: trims spaces, and turns "" into null so blank fields are stored as empty.
 const optionalText = (max: number) =>
@@ -84,15 +84,31 @@ export const workflowRuleUpdateSchema = workflowRuleCreateSchema.partial();
 export type WorkflowRuleInput = z.infer<typeof workflowRuleCreateSchema>;
 export type WorkflowRuleUpdate = z.infer<typeof workflowRuleUpdateSchema>;
 
-// ---- Properties (public parcel lookup) ----
+// ---- Properties (addresses on a contact) + public parcel lookup ----
+// Parcel ids (PINs) are letters and digits, e.g. M004020100635.
+const parcelPin = z.string().trim().regex(/^[A-Za-z0-9-]{1,40}$/, "That parcel id doesn't look right.");
+const parcelLink = z.object({ source: z.string().min(1).max(50), pin: parcelPin });
+const propertyType = z.enum(PROPERTY_TYPES, { message: "Type must be current home, interested, listing or sold." });
+
 export const propertyLookupSchema = z.object({
   address: z.string({ message: "Type an address." }).trim().min(3, "Type an address.").max(200, "That address is too long."),
   provider: z.string().max(50).optional(),
 });
-export const propertyAddSchema = z.object({
-  provider: z.string({ message: "Pick a source." }).min(1).max(50),
-  // Parcel ids (PINs) are letters and digits, e.g. M004020100635.
-  parcelId: z.string({ message: "Pick a parcel." }).trim().regex(/^[A-Za-z0-9-]{1,40}$/, "That parcel id doesn't look right."),
-  addressQuery: optionalText(200),
+export const propertyCreateSchema = z.object({
+  address: z.string({ message: "Address is required." }).trim().min(3, "Address is required.").max(300),
+  label: optionalText(100),
+  type: propertyType.optional(),
+  parcel: parcelLink.nullable().optional(), // the confirmed match, or null = "Save anyway"
 });
-export type PropertyAdd = z.infer<typeof propertyAddSchema>;
+export const propertyUpdateSchema = z.object({
+  address: z.string().trim().min(3, "Address is required.").max(300).optional(),
+  label: optionalText(100),
+  type: propertyType.optional(),
+  parcel: parcelLink.nullable().optional(), // link a parcel, or null to unlink
+});
+export type PropertyCreate = z.infer<typeof propertyCreateSchema>;
+export type PropertyUpdate = z.infer<typeof propertyUpdateSchema>;
+
+export const propertyNoteSchema = z.object({
+  body: z.string({ message: "Write something first." }).trim().min(1, "Write something first.").max(20000),
+});

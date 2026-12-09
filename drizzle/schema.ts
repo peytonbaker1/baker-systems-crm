@@ -216,24 +216,28 @@ export const workflowRuns = pgTable(
   (t) => [unique("workflow_runs_rule_contact_unique").on(t.ruleId, t.contactId)],
 );
 
-// Properties: public parcel records (from a GIS "provider", e.g. City of Greenville)
-// saved to a contact. A contact can have many. The standard columns are filled
-// by the provider's adapter (lib/property/providers/); empty = the source didn't
-// have it. `raw` keeps the source's whole record so nothing is lost.
+// ---- Properties: addresses that matter for a contact, plus public parcel data ----
+//
+// Three tables, kept apart on purpose:
+//  - properties:      YOUR list for a contact (their home, places they're interested
+//                     in, listings, sold). Many per contact. Owned by a user.
+//  - parcel_records:  PUBLIC records from a GIS source, cached by (source, pin) and
+//                     shared by every property that points at that parcel. Refresh
+//                     updates the cache. No user_id: it's public data, and you only
+//                     ever reach it through one of your own properties.
+//  - property_notes:  YOUR notes on a property. Never mixed with public records.
+export const PROPERTY_TYPES = ["current_home", "interested", "listing", "sold"] as const;
+export type PropertyType = (typeof PROPERTY_TYPES)[number];
+
 export type ParcelGeometry = { type: string; coordinates: unknown };
 
-export const properties = pgTable(
-  "properties",
+export const parcelRecords = pgTable(
+  "parcel_records",
   {
     id: uuid("id").primaryKey().defaultRandom(),
-    userId: ownerColumn(),
-    contactId: uuid("contact_id")
-      .notNull()
-      .references(() => contacts.id, { onDelete: "cascade" }),
-    addressQuery: text("address_query"), // what was typed into the lookup
-    provider: text("provider").notNull(), // e.g. "greenville_city"
-    parcelId: text("parcel_id").notNull(), // the provider's id for the parcel (PIN)
-    // Overview
+    source: text("source").notNull(), // provider id, e.g. "greenville_city"
+    pin: text("pin").notNull(), // the source's parcel id
+    // Standard fields; null = the source doesn't have it.
     situsAddress: text("situs_address"), // where the property physically is
     subdivision: text("subdivision"),
     landUse: text("land_use"),
@@ -243,7 +247,6 @@ export const properties = pgTable(
     baths: integer("baths"),
     halfBaths: integer("half_baths"),
     yearBuilt: integer("year_built"),
-    // Ownership & financial
     ownerName: text("owner_name"),
     ownerMailing: text("owner_mailing"), // where the tax bill goes; NOT the property
     lastSalePrice: integer("last_sale_price"),
@@ -251,17 +254,49 @@ export const properties = pgTable(
     taxableMarketValue: integer("taxable_market_value"),
     fairMarketValue: integer("fair_market_value"),
     totalTax: doublePrecision("total_tax"),
-    // Map + source
     geometry: jsonb("geometry").$type<ParcelGeometry>(), // GeoJSON, longitude/latitude
-    raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
+    raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}), // source's whole record
     fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
     createdAt: createdAtColumn(),
     updatedAt: updatedAtColumn(),
   },
-  (t) => [
-    index("properties_contact_id_idx").on(t.contactId),
-    unique("properties_contact_parcel_unique").on(t.contactId, t.provider, t.parcelId),
-  ],
+  (t) => [unique("parcel_records_source_pin_unique").on(t.source, t.pin)],
+);
+
+export const properties = pgTable(
+  "properties",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerColumn(),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    address: text("address").notNull(), // as typed
+    label: text("label"), // optional name for the tab, e.g. "Lake house"
+    type: text("type", { enum: PROPERTY_TYPES }).notNull().default("interested"),
+    // The matched public parcel, if any. Both empty = saved without a parcel.
+    parcelSource: text("parcel_source"),
+    parcelPin: text("parcel_pin"),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [index("properties_contact_id_idx").on(t.contactId)],
+);
+
+export const propertyNotes = pgTable(
+  "property_notes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerColumn(),
+    propertyId: uuid("property_id")
+      .notNull()
+      .references(() => properties.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [index("property_notes_property_id_idx").on(t.propertyId)],
 );
 
 // Handy row types for services and pages.
@@ -272,3 +307,5 @@ export type ResearchReport = typeof researchReports.$inferSelect;
 export type WorkflowRule = typeof workflowRules.$inferSelect;
 export type WorkflowRun = typeof workflowRuns.$inferSelect;
 export type Property = typeof properties.$inferSelect;
+export type ParcelRow = typeof parcelRecords.$inferSelect;
+export type PropertyNote = typeof propertyNotes.$inferSelect;
