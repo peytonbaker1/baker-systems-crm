@@ -101,6 +101,8 @@ function ActivityEditor({
   const [body, setBody] = useState(activity?.body ?? "");
   // Empty = "now" for a new entry.
   const [when, setWhen] = useState(activity ? toDateTimeInput(activity.occurredAt) : "");
+  // New entries hide the date box and save "now"; tap "change" to back-date one.
+  const [pickTime, setPickTime] = useState(Boolean(activity));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -113,6 +115,7 @@ function ActivityEditor({
       if (!activity) {
         setBody("");
         setWhen("");
+        setPickTime(false);
         setType("note");
       }
     } catch (err) {
@@ -129,18 +132,27 @@ function ActivityEditor({
             <option key={t} value={t}>{t[0].toUpperCase() + t.slice(1)}</option>
           ))}
         </select>
-        <input
-          type="datetime-local"
-          className="input w-auto"
-          value={when}
-          onChange={(e) => setWhen(e.target.value)}
-          aria-label="When"
-          title="Leave empty for now"
-        />
+        {pickTime ? (
+          <input
+            type="datetime-local"
+            className="input w-auto"
+            value={when}
+            onChange={(e) => setWhen(e.target.value)}
+            aria-label="When"
+            title="Leave empty for now"
+          />
+        ) : (
+          <span className="muted self-center text-sm">
+            Time: now ·{" "}
+            <button type="button" className="underline" onClick={() => setPickTime(true)}>
+              change
+            </button>
+          </span>
+        )}
       </div>
       <textarea
         className="input min-h-20"
-        placeholder={activity ? "" : "What happened? (leave the date empty for now)"}
+        placeholder={activity ? "" : "What happened?"}
         value={body}
         onChange={(e) => setBody(e.target.value)}
         required
