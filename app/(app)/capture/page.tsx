@@ -3,7 +3,7 @@
 // CRM entries -> review and edit everything -> confirm.
 // Nothing is saved until Confirm, and saving goes through the normal API routes.
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ACTIVITY_TYPES, type Contact } from "@/drizzle/schema";
 import { api, type Json } from "@/lib/client-api";
 import type { CaptureProposal } from "@/services/capture.service";
@@ -26,6 +26,14 @@ export default function CapturePage() {
   const [proposal, setProposal] = useState<CaptureProposal | null>(null);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  // null = still asking the server whether this account may use AI capture.
+  const [allowed, setAllowed] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    api<{ allowed: boolean }>("/api/capture")
+      .then((data) => setAllowed(data.allowed))
+      .catch(() => setAllowed(false));
+  }, []);
 
   async function processText(event: React.FormEvent) {
     event.preventDefault();
@@ -42,6 +50,26 @@ export default function CapturePage() {
 
   if (proposal) {
     return <Review initial={proposal} onBack={() => setProposal(null)} />;
+  }
+
+  if (allowed === null) {
+    return <p className="muted">Loading…</p>;
+  }
+
+  // Friendly notice only. The real lock is on the server: POST /api/capture
+  // returns 403 for this account even if someone calls it directly.
+  if (!allowed) {
+    return (
+      <div className="space-y-4">
+        <h1 className="text-2xl font-bold">Capture</h1>
+        <p className="text-lg">AI capture is in private pilot.</p>
+        <p className="muted">
+          After a meeting you talk or type, and Claude turns it into a contact, an activity entry and a
+          follow-up task for you to review. It&apos;s open to a few pilot accounts for now. Everything
+          else in the CRM works as usual.
+        </p>
+      </div>
+    );
   }
 
   return (

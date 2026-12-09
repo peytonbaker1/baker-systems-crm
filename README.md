@@ -34,6 +34,7 @@ Fill in `.env.local`:
    `node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"`
 3. `BETTER_AUTH_URL`: `http://localhost:3000`
 4. `ANTHROPIC_API_KEY` (optional): only needed for voice capture.
+5. `AI_ALLOWED_EMAILS` (optional): the email(s) you'll sign up with, comma-separated, to turn on voice capture for those accounts. Everyone else sees "AI capture is in private pilot."
 
 Then create the tables and start the app:
 
@@ -53,6 +54,7 @@ Open http://localhost:3000 and create an account.
 | `BETTER_AUTH_URL` | The app's base URL |
 | `ANTHROPIC_API_KEY` | Claude API key for voice capture (server-side only) |
 | `ANTHROPIC_MODEL` | Optional Claude model, defaults to `claude-sonnet-5-5` |
+| `AI_ALLOWED_EMAILS` | Comma-separated emails allowed to use AI capture. Empty or missing = nobody |
 
 Secrets live only in `.env.local` (never committed) and in Vercel's environment settings.
 

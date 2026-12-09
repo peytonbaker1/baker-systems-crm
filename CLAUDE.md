@@ -166,7 +166,7 @@ Deploy at the end of stage 1 and after every stage after that. Don't save deploy
 6. **Voice capture.** *Done:* dictate on a phone, review proposal, confirm, and see the new or updated contact with an AI activity entry.
 7. **README + final check.** Fresh-clone test, second-account test, phone test.
 
-**Time plan:** stages 0–3 Monday night to Tuesday. Stage 4 Tuesday. Stage 5 Tuesday night. Stage 6 Wednesday morning. **Wednesday noon: feature freeze**, then only fixes and README. If stage 6 is slipping Wednesday morning, drop it and polish; stages 4 and 5 can be shown as work in progress if they must.
+**Time plan:** stages 0–3 Monday night to Tuesday. Stage 4 Tuesday. Stage 5 Tuesday night. Stage 6 Wednesday morning. If stage 6 is slipping Wednesday morning, drop it and polish; stages 4 and 5 can be shown as work in progress if they must.
 
 ## Later (not for the demo)
 

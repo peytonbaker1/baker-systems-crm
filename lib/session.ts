@@ -37,3 +37,21 @@ export async function requireUser(): Promise<CurrentUser | Response> {
   }
   return user;
 }
+
+/**
+ * May this user use features that call the Claude API (they cost money)?
+ * Only emails listed in AI_ALLOWED_EMAILS (comma-separated) are allowed.
+ * If the variable is missing or empty, NOBODY is allowed ("fail closed"),
+ * so a forgotten setting can never open the paid API to every sign-up.
+ * Server-only: process.env.AI_ALLOWED_EMAILS is never sent to the browser.
+ */
+export function canUseAI(user: CurrentUser): boolean {
+  const allowed = (process.env.AI_ALLOWED_EMAILS ?? "")
+    .split(",")
+    .map((email) => email.trim().toLowerCase())
+    .filter((email) => email !== "");
+  return allowed.includes(user.email.trim().toLowerCase());
+}
+
+/** The message every AI feature shows to users who aren't on the allowlist. */
+export const AI_PILOT_MESSAGE = "AI capture is in private pilot.";
