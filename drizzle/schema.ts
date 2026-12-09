@@ -9,7 +9,9 @@
 import {
   boolean,
   date,
+  doublePrecision,
   index,
+  integer,
   jsonb,
   pgTable,
   text,
@@ -214,6 +216,54 @@ export const workflowRuns = pgTable(
   (t) => [unique("workflow_runs_rule_contact_unique").on(t.ruleId, t.contactId)],
 );
 
+// Properties: public parcel records (from a GIS "provider", e.g. City of Greenville)
+// saved to a contact. A contact can have many. The standard columns are filled
+// by the provider's adapter (lib/property/providers/); empty = the source didn't
+// have it. `raw` keeps the source's whole record so nothing is lost.
+export type ParcelGeometry = { type: string; coordinates: unknown };
+
+export const properties = pgTable(
+  "properties",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: ownerColumn(),
+    contactId: uuid("contact_id")
+      .notNull()
+      .references(() => contacts.id, { onDelete: "cascade" }),
+    addressQuery: text("address_query"), // what was typed into the lookup
+    provider: text("provider").notNull(), // e.g. "greenville_city"
+    parcelId: text("parcel_id").notNull(), // the provider's id for the parcel (PIN)
+    // Overview
+    situsAddress: text("situs_address"), // where the property physically is
+    subdivision: text("subdivision"),
+    landUse: text("land_use"),
+    acres: doublePrecision("acres"),
+    sqft: integer("sqft"),
+    beds: integer("beds"),
+    baths: integer("baths"),
+    halfBaths: integer("half_baths"),
+    yearBuilt: integer("year_built"),
+    // Ownership & financial
+    ownerName: text("owner_name"),
+    ownerMailing: text("owner_mailing"), // where the tax bill goes; NOT the property
+    lastSalePrice: integer("last_sale_price"),
+    lastSaleDate: date("last_sale_date"), // "YYYY-MM-DD"
+    taxableMarketValue: integer("taxable_market_value"),
+    fairMarketValue: integer("fair_market_value"),
+    totalTax: doublePrecision("total_tax"),
+    // Map + source
+    geometry: jsonb("geometry").$type<ParcelGeometry>(), // GeoJSON, longitude/latitude
+    raw: jsonb("raw").$type<Record<string, unknown>>().notNull().default({}),
+    fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+    createdAt: createdAtColumn(),
+    updatedAt: updatedAtColumn(),
+  },
+  (t) => [
+    index("properties_contact_id_idx").on(t.contactId),
+    unique("properties_contact_parcel_unique").on(t.contactId, t.provider, t.parcelId),
+  ],
+);
+
 // Handy row types for services and pages.
 export type Contact = typeof contacts.$inferSelect;
 export type Activity = typeof activities.$inferSelect;
@@ -221,3 +271,4 @@ export type Task = typeof tasks.$inferSelect;
 export type ResearchReport = typeof researchReports.$inferSelect;
 export type WorkflowRule = typeof workflowRules.$inferSelect;
 export type WorkflowRun = typeof workflowRuns.$inferSelect;
+export type Property = typeof properties.$inferSelect;

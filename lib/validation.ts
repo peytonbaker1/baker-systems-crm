@@ -83,3 +83,16 @@ export const workflowRuleCreateSchema = z.object({
 export const workflowRuleUpdateSchema = workflowRuleCreateSchema.partial();
 export type WorkflowRuleInput = z.infer<typeof workflowRuleCreateSchema>;
 export type WorkflowRuleUpdate = z.infer<typeof workflowRuleUpdateSchema>;
+
+// ---- Properties (public parcel lookup) ----
+export const propertyLookupSchema = z.object({
+  address: z.string({ message: "Type an address." }).trim().min(3, "Type an address.").max(200, "That address is too long."),
+  provider: z.string().max(50).optional(),
+});
+export const propertyAddSchema = z.object({
+  provider: z.string({ message: "Pick a source." }).min(1).max(50),
+  // Parcel ids (PINs) are letters and digits, e.g. M004020100635.
+  parcelId: z.string({ message: "Pick a parcel." }).trim().regex(/^[A-Za-z0-9-]{1,40}$/, "That parcel id doesn't look right."),
+  addressQuery: optionalText(200),
+});
+export type PropertyAdd = z.infer<typeof propertyAddSchema>;

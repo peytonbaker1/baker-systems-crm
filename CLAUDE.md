@@ -74,6 +74,12 @@ Database approach (class pattern, decided): Drizzle ORM + `@neondatabase/serverl
 - `title`, `run_date` (date of the research run), `html` text (the full `research.html`)
 - `created_at`
 
+**properties** (public parcel records; many per contact)
+- `id`, `user_id`, `contact_id` (FK cascade), `address_query` (what was typed)
+- `provider` (e.g. `'greenville_city'`), `parcel_id` (PIN); unique (`contact_id`, `provider`, `parcel_id`): saving again updates
+- Standard fields, null = source doesn't have it: `situs_address`, `subdivision`, `land_use`, `acres`, `sqft`, `beds`, `baths`, `half_baths`, `year_built`, `owner_name`, `owner_mailing`, `last_sale_price`, `last_sale_date`, `taxable_market_value`, `fair_market_value`, `total_tax`
+- `geometry` jsonb (GeoJSON lon/lat for Leaflet), `raw` jsonb (source record), `fetched_at`, `created_at`, `updated_at`
+
 **workflow_rules**
 - `id`, `user_id`, `name`, `enabled` bool default true
 - `trigger` jsonb, e.g. `{ "type": "days_after_created", "days": 30 }`
@@ -170,7 +176,7 @@ Deploy at the end of stage 1 and after every stage after that. Don't save deploy
 
 ## Later (not for the demo)
 
-AI follow-up drafts in Peyton's voice for approval; Google Calendar action; scheduled workflow runs; admin UI for more trigger/action types; real voice recording (Web Speech API or a speech-to-text API); multiple addresses per contact with county GIS enrichment (port the Greenville ArcGIS code from the realtor app, vendor details in config objects); contractor lead capture from website forms; data export (CSV/JSON).
+AI follow-up drafts in Peyton's voice for approval; Google Calendar action; scheduled workflow runs; admin UI for more trigger/action types; real voice recording (Web Speech API or a speech-to-text API); Greenville COUNTY parcel provider (the city layer doesn't cover Simpsonville, Greer, Travelers Rest, Taylors, Five Forks); contractor lead capture from website forms; data export (CSV/JSON).
 
 ## Git rules
 
@@ -195,3 +201,4 @@ AI follow-up drafts in Peyton's voice for approval; Google Calendar action; sche
 - **Better Auth rate limits sign-ups** (3 per 10 s per IP in production mode). Test scripts must pause between runs.
 - **Local dev uses a Neon `dev` branch** (`neon checkout dev`, expires Dec 15). Production schema is pushed separately.
 - **Voice capture**: `providers/anthropic` uses a `strict` tool with `tool_choice: auto`, effort `low`, and server-side refusal fallbacks (`fallbacks: "default"`) on supported models.
+- **Parcel lookup (Dec 9)**: `lib/property/providers/<source>.ts` (config object + `search` / `getByParcelId` returning standard `ParcelRecord`s) + one registry line in `providers/index.ts`; `services/properties.service.ts` does lookup/save/refresh. Lookup saves nothing; the user picks a match, and the server re-fetches it by PIN before saving (never trusts browser values). First source: City of Greenville GIS layer 3 "Parcels with Ownership": search on `STRNUM` + `LOCATE` (bare street name, no direction/suffix), never `STREET` (that's the owner's mailing address). 0 means unknown; deed prices under $1,000 are shown as nominal. No year built, no SC assessed value. Errors come back as HTTP 200 + `error`. Map is plain `leaflet` with OpenStreetMap tiles.
