@@ -1,10 +1,11 @@
 "use client";
-// /contacts/:id: a contact's profile. Details (edit/delete), research reports,
+// /contacts/:id: a contact's profile. Details (edit/delete), research reports, properties,
 // open tasks, and the activity log.
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ActivityLog } from "@/components/contact/activity-log";
+import { PropertySection } from "@/components/contact/property-section";
 import { ResearchSection } from "@/components/contact/research-section";
 import { ContactForm } from "@/components/contact-form";
 import { TaskList } from "@/components/task-list";
@@ -27,7 +28,7 @@ export default function ContactProfilePage() {
   }, [id]);
 
   async function remove() {
-    if (!contact || !confirm(`Delete ${contact.name}? Their activity log and research reports are deleted too.`)) return;
+    if (!contact || !confirm(`Delete ${contact.name}? Their activity log, research reports and properties are deleted too.`)) return;
     try {
       await api(`/api/contacts/${id}`, { method: "DELETE" });
       router.push("/contacts");
@@ -90,6 +91,8 @@ export default function ContactProfilePage() {
       </div>
 
       <ResearchSection contactId={contact.id} />
+
+      <PropertySection contactId={contact.id} contactHasAddress={Boolean(contact.addressLine)} />
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Open tasks</h2>
